@@ -1,5 +1,5 @@
 // Uygulamadaki her şey buradan okunur. Koşular yalnızca gerçek tekrar kodlarından oynar; puan da tekrar kodunun içinden okunur.
-const GITHUB = "";   // depo açılınca buraya gelecek
+const GITHUB = "https://github.com/ogusev30/rakibin-parkurlari";
 
 const PARKURLAR = [
   {
