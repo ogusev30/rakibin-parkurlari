@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ajanım Rakibin Parkurlarında</title>
+<meta name="description" content="Pekiştirmeli öğrenmeyle eğittiğim ajanın, rakibimin parkurlarındaki en iyi koşuları: gerçek tekrar kodlarından, kare kare.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600&family=Nunito:wght@400;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="stil.css">
+</head>
+<body>
+<div class="sayfa">
+  <header class="ust">
+    <h1>Ajanım rakibin parkurlarında</h1>
+    <p>Rakibim bana iki parkur gönderdi. Ajanımı Colab'da pekiştirmeli öğrenmeyle (PPO) eğittim. Aşağıdaki koşuların hepsi Colab'ın verdiği gerçek <b>tekrar kodlarından</b>, parkur sayfasının oyun motoruyla kare kare oynar.</p>
+  </header>
+
+  <section class="kutu nasil">
+    <h2>Nasıl izlenir?</h2>
+    <ul>
+      <li><b>▶</b> koşuyu oynatır. Yavaşlatabilir, <b>◀ ▶</b> ile kare kare gidebilir ya da alttaki çubukta istediğin kareye atlayabilirsin.</li>
+      <li><b>İz</b>: ajanın gittiği yol. Turuncu noktalar zıpladığı kareler.</li>
+      <li><b>Yol haritası</b>: eğitim defterinin bayrağa uzaklığı nasıl gördüğü. Yeşil bayrağa yakın, mor uzak. Yaklaşma ödülü bu haritaya göre verilir.</li>
+      <li>Renkli şerit, ajanın her karede bastığı tuşlar: <span id="lejant"></span></li>
+    </ul>
+  </section>
+
+  <div id="parkurlar"></div>
+
+  <footer class="alt-bilgi">
+    <p>Oyun motoru ve tekrar kodu oynatıcısı, dersin <a href="oyun/parkurmaker.html">parkur sayfalarından</a> olduğu gibi alındı.</p>
+    <p id="github"></p>
+  </footer>
+</div>
+<script src="motor.js"></script>
+<script src="veri.js"></script>
+<script src="uygulama.js"></script>
+</body>
+</html>

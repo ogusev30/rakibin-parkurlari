@@ -1,0 +1,617 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Parkur Atölyesi</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600&family=Nunito:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+/* Yerleşim: üstte başlık + mod düğmesi, altında palet şeridi, ortada oyun alanı, en altta iki sütun (bölüm kodu | kod yükle). Tek tema: gündüz oyun dünyası. */
+:root {
+  color-scheme: light;
+  --kagit: #f3f6f4;
+  --panel: #ffffff;
+  --murekkep: #1d2b34;
+  --soluk: #5d6f7a;
+  --cizgi: #d3dcd8;
+  --vurgu: #e2582b;
+  --vurgu-koyu: #b8411a;
+  --iyi: #2f8f4e;
+  --kotu: #c23a3a;
+  --baslik: "Fredoka", "Trebuchet MS", sans-serif;
+  --govde: "Nunito", "Segoe UI", system-ui, sans-serif;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html, body { margin: 0; }
+body { background: var(--kagit); color: var(--murekkep); font-family: var(--govde); font-size: 15px; line-height: 1.45; }
+.sayfa { max-width: 1010px; margin: 0 auto; padding: 18px 16px 28px; display: flex; flex-direction: column; gap: 12px; }
+.ust { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 18px; }
+h1 { font-family: var(--baslik); font-weight: 600; font-size: 26px; margin: 0; letter-spacing: .2px; }
+.ust p { margin: 0; color: var(--soluk); flex: 1 1 260px; }
+button { font-family: var(--govde); font-weight: 700; font-size: 14px; color: var(--murekkep); background: var(--panel); border: 1.5px solid var(--cizgi); border-radius: 9px; padding: 7px 12px; cursor: pointer; }
+button:hover { border-color: var(--soluk); }
+button:focus-visible, input:focus-visible, canvas:focus-visible, textarea:focus-visible { outline: 3px solid #2b7fd9; outline-offset: 2px; }
+.ana { background: var(--vurgu); border-color: var(--vurgu-koyu); color: #fff; font-size: 16px; padding: 9px 20px; }
+.ana:hover { background: var(--vurgu-koyu); border-color: var(--vurgu-koyu); }
+.serit { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.arac { display: flex; align-items: center; gap: 7px; padding: 5px 11px 5px 6px; }
+.arac canvas { width: 24px; height: 24px; border-radius: 5px; display: block; }
+.arac kbd { font-family: var(--govde); font-size: 11px; color: var(--soluk); border: 1px solid var(--cizgi); border-radius: 4px; padding: 0 4px; }
+.arac[aria-pressed="true"] { border-color: var(--vurgu); box-shadow: 0 0 0 2px var(--vurgu) inset; }
+.bosluk { flex: 1 1 auto; }
+.saha { background: var(--panel); border: 1.5px solid var(--cizgi); border-radius: 12px; padding: 8px; }
+#oyun { display: block; width: 100%; height: auto; border-radius: 7px; touch-action: none; cursor: crosshair; image-rendering: pixelated; }
+#oyun.oynuyor { cursor: default; }
+.durum { display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: center; padding: 8px 4px 2px; min-height: 36px; }
+.rozet { font-weight: 700; font-size: 13px; padding: 2px 9px; border-radius: 999px; border: 1.5px solid var(--cizgi); font-variant-numeric: tabular-nums; }
+.rozet.tamam { color: var(--iyi); border-color: var(--iyi); }
+.rozet.eksik { color: var(--kotu); border-color: var(--kotu); }
+.ipucu { color: var(--soluk); font-size: 13px; }
+.alt { display: grid; grid-template-columns: 3fr 2fr; gap: 12px; }
+@media (max-width: 720px) { .alt { grid-template-columns: 1fr; } }
+.kutu { background: var(--panel); border: 1.5px solid var(--cizgi); border-radius: 12px; padding: 12px 14px; display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.kutu h2 { font-family: var(--baslik); font-weight: 500; font-size: 17px; margin: 0; }
+.kutu p { margin: 0; color: var(--soluk); }
+textarea, input[type="text"] { font-family: ui-monospace, "Cascadia Mono", Menlo, monospace; font-size: 13px; color: var(--murekkep); background: var(--kagit); border: 1.5px solid var(--cizgi); border-radius: 8px; padding: 8px; width: 100%; }
+textarea { resize: none; height: 74px; word-break: break-all; }
+.satir { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.kilit { border-style: dashed; }
+.sonuc { font-weight: 700; color: var(--iyi); }
+.hata { font-weight: 700; color: var(--kotu); }
+</style>
+</head>
+<body>
+<div class="sayfa">
+  <div class="ust">
+    <h1>Parkur Atölyesi</h1>
+    <p>Bölümünü çiz, kendin oyna. Bayrağa ulaşınca bölüm kodun açılır.</p>
+    <button class="ana" id="modBtn" type="button">▶ Oyna</button>
+  </div>
+
+  <div class="serit" id="palet" role="toolbar" aria-label="Çizim araçları"></div>
+
+  <div class="saha">
+    <canvas id="oyun" width="960" height="336" tabindex="0" aria-label="Bölüm alanı"></canvas>
+    <div class="durum" id="durum"></div>
+  </div>
+
+  <div class="alt">
+    <div class="kutu" id="kodKutu">
+      <h2>Bölüm kodu</h2>
+      <p id="kodAciklama"></p>
+      <textarea id="kod" readonly aria-label="Bölüm kodu" hidden></textarea>
+      <div class="satir" id="kodSatir" hidden>
+        <button id="kopyala" type="button">Kodu kopyala</button>
+        <span class="sonuc" id="sonuc"></span>
+      </div>
+    </div>
+    <div class="kutu">
+      <h2>Başka bir bölümü aç</h2>
+      <p>Bir arkadaşının kodunu yapıştır. Şu anki çizimin yerine o bölüm gelir.</p>
+      <input type="text" id="yukleGirdi" placeholder="PB1-..." aria-label="Yüklenecek bölüm kodu" autocomplete="off" spellcheck="false">
+      <div class="satir">
+        <button id="yukleBtn" type="button">Kodu yükle</button>
+        <span id="yukleMesaj"></span>
+      </div>
+    </div>
+  </div>
+
+  <div class="kutu">
+    <h2>Ajanın koşusunu izle</h2>
+    <p>Bölümünü geçmeye çalışan takımın verdiği tekrar kodunu yapıştır. Ajanın senin bölümündeki en iyi koşusu oynar.</p>
+    <input type="text" id="tekrarGirdi" placeholder="PR1-..." aria-label="Tekrar kodu" autocomplete="off" spellcheck="false">
+    <div class="satir">
+      <button id="tekrarBtn" type="button">Koşuyu izle</button>
+      <span id="tekrarMesaj"></span>
+    </div>
+  </div>
+</div>
+
+<script>
+(function () {
+"use strict";
+// ================= SABİTLER (ajan tarafında aynen kullanılacak) =================
+const F = {
+  HUCRE: 24, SUTUN: 40, SATIR: 14,
+  OYUNCU_W: 14, OYUNCU_H: 20,
+  KOSU: 4,            // px/kare
+  YERCEKIMI: 1,       // her karede dikey hıza eklenir
+  DUSUS_MAX: 12,
+  ZIPLA: -11,         // yerden zıplama
+  CIFT_ZIPLA: -10,    // havada ikinci zıplama (bir kez)
+  FPS: 30
+};
+const W = F.HUCRE * F.SUTUN, H = F.HUCRE * F.SATIR;
+const BOS = ".", PLATFORM = "#", DIKEN = "^", COIN = "o", BASLA = "S", BAYRAK = "F";
+const OK_YUKARI = "A", OK_ASAGI = "V", ANAHTAR = "K", KAPI = "D";
+const TUR = 1;   // 1: temel parkur, 2: + yerçekimi okları, 3: + anahtar ve kapı
+const KAROLAR = "./#^oSF" + (TUR >= 2 ? "AV" : "") + (TUR >= 3 ? "KD" : "");
+
+// ================= BÖLÜM VERİSİ ve KOD =================
+function bosBolum() { return Array.from({ length: F.SATIR }, () => Array(F.SUTUN).fill(BOS)); }
+
+function ornekBolum() {
+  const b = bosBolum(), son = F.SATIR - 1;
+  const zemin = (a, z) => { for (let c = a; c <= z; c++) b[son][c] = PLATFORM; };
+  zemin(0, 9); zemin(12, 20); zemin(28, 39);
+  for (let c = 22; c <= 25; c++) b[son - 2][c] = PLATFORM;
+  b[son - 1][16] = DIKEN; b[son - 1][31] = DIKEN; b[son - 1][32] = DIKEN;
+  b[son - 3][10] = COIN; b[son - 3][11] = COIN; b[son - 4][23] = COIN; b[son - 4][24] = COIN; b[son - 4][31] = COIN;
+  b[son - 1][1] = BASLA; b[son - 1][38] = BAYRAK;
+  if (TUR >= 2) {            // dikenli zemini tavandan yürüyerek geç: ok yukarı çeker, sondaki ok geri indirir
+    for (let c = 12; c <= 20; c++) b[son - 6][c] = PLATFORM;
+    b[son - 1][13] = OK_YUKARI; b[son - 5][20] = OK_ASAGI;
+    b[son - 1][15] = DIKEN; b[son - 1][17] = DIKEN;
+  }
+  if (TUR >= 3) {            // bayrağın önünde kapılı bir duvar; anahtar havadaki platformun üstünde
+    for (let r = 0; r <= son - 3; r++) b[r][34] = PLATFORM;
+    b[son - 1][34] = KAPI; b[son - 2][34] = KAPI;
+    b[son - 4][23] = ANAHTAR; b[son - 1][31] = BOS; b[son - 1][32] = BOS; b[son - 4][31] = BOS;
+  }
+  return b;
+}
+
+function kodla(b) {
+  const duz = b.map(r => r.join("")).join("/");
+  let out = "", i = 0;
+  while (i < duz.length) {
+    let j = i; while (j < duz.length && duz[j] === duz[i]) j++;
+    const n = j - i; out += (n >= 3 ? n + duz[i] : duz[i].repeat(n)); i = j;
+  }
+  return "PB" + TUR + "-" + out;
+}
+
+function kodCoz(kod) {
+  kod = (kod || "").trim();
+  const surum = /^PB([123])-/.exec(kod);
+  if (!surum) throw new Error("Kod PB" + TUR + "- ile başlamalı.");
+  if (+surum[1] !== TUR) throw new Error("Bu kod " + surum[1] + ". turun bölümü. Bu sayfa " + TUR + ". tur için.");
+  let duz = "", sayi = "";
+  for (const ch of kod.slice(4)) {
+    if (ch >= "0" && ch <= "9") { sayi += ch; continue; }
+    if (!KAROLAR.includes(ch)) throw new Error("Kodda tanımadığım bir karakter var: " + ch);
+    duz += ch.repeat(sayi ? parseInt(sayi, 10) : 1); sayi = "";
+  }
+  const satirlar = duz.split("/");
+  if (satirlar.length !== F.SATIR || satirlar.some(s => s.length !== F.SUTUN)) throw new Error("Kod eksik ya da bozuk görünüyor. Baştan sona kopyaladığından emin ol.");
+  return satirlar.map(s => s.split(""));
+}
+
+// Tekrar kodu: ajanın bir koşusu. PR1-<bölüm özeti>-<hamleler>-<kaçıncı oyunda öğrendi, öğrenemediyse x>. Hamleler: a dur, b sol, c sağ, d zıpla, e sol+zıpla, f sağ+zıpla.
+function bolumOzeti(kod) { let t = 0; for (let i = 0; i < kod.length; i++) t = (t + (i + 1) * kod.charCodeAt(i)) % 65536; return t.toString(16).padStart(4, "0"); }
+function tekrarCoz(kod) {
+  kod = (kod || "").trim();
+  if (!kod) throw new Error("Kutu boş. Önce rakip takımın Colab defterinden aldığı tekrar kodunu (PR1-...) yapıştır.");
+  if (/^PB[0-9]-/.test(kod)) throw new Error('Bu bir bölüm kodu (PB...). Buraya tekrar kodu (PR1-...) gelir; bölüm kodu yukarıdaki "Başka bir bölümü aç" kutusuna yapıştırılır.');
+  if (kod.startsWith('PG1.')) throw new Error('Bu bir Pong model kodu. Buraya parkurun tekrar kodu (PR1-...) gelir.');
+  const p = kod.split("-");
+  if ((p.length !== 3 && p.length !== 4) || p[0] !== "PR1") throw new Error("Bu bir tekrar kodu değil. Tekrar kodu PR1- ile başlar ve Colab defterinde eğitim bitince en altta çıkar.");
+  if (p.length === 4 && !/^(x|[0-9]{1,12})$/.test(p[3])) throw new Error("Tekrar kodu eksik ya da bozuk görünüyor.");
+  const hamleler = []; let sayi = "";
+  for (const ch of p[2]) {
+    if (ch >= "0" && ch <= "9") { sayi += ch; continue; }
+    const h = "abcdef".indexOf(ch);
+    if (h < 0) throw new Error("Tekrar kodunda tanımadığım bir karakter var: " + ch);
+    for (let n = sayi ? parseInt(sayi, 10) : 1; n > 0; n--) hamleler.push(h);
+    sayi = "";
+  }
+  if (!hamleler.length || hamleler.length > 5400) throw new Error("Tekrar kodu eksik ya da bozuk görünüyor.");
+  return { ozet: p[1], hamleler, ogrenme: p.length === 4 && p[3] !== "x" ? parseInt(p[3], 10) : null };
+}
+const HAMLELER = [[0, false], [-1, false], [1, false], [0, true], [-1, true], [1, true]];   // [yön, zıpla]
+
+function bul(b, ne) { const out = []; for (let r = 0; r < F.SATIR; r++) for (let c = 0; c < F.SUTUN; c++) if (b[r][c] === ne) out.push([c, r]); return out; }
+
+// ================= FİZİK (tam sayı, sabit adım) =================
+// o: oyun durumu. Kapı, anahtar alınana kadar platform gibi katıdır.
+function kati(b, c, r, o) {
+  if (r < 0 || r >= F.SATIR || c < 0 || c >= F.SUTUN) return false;
+  return b[r][c] === PLATFORM || (b[r][c] === KAPI && !(o && o.anahtar));
+}
+// Tavan dikeni (2. turdan itibaren): üstünde platform olan, altında platform olmayan diken tavandan sarkar.
+function tavanDikeni(b, c, r) { return TUR >= 2 && r > 0 && b[r - 1][c] === PLATFORM && !(r + 1 < F.SATIR && b[r + 1][c] === PLATFORM); }
+function kutuKatiMi(b, x, y, o) {
+  const c0 = Math.floor(x / F.HUCRE), c1 = Math.floor((x + F.OYUNCU_W - 1) / F.HUCRE);
+  const r0 = Math.floor(y / F.HUCRE), r1 = Math.floor((y + F.OYUNCU_H - 1) / F.HUCRE);
+  for (let r = r0; r <= r1; r++) for (let c = c0; c <= c1; c++) if (kati(b, c, r, o)) return true;
+  return false;
+}
+function kesisir(ax, ay, aw, ah, bx, by, bw, bh) { return ax < bx + bw && ax + aw > bx && ay < by + bh && ay + ah > by; }
+
+function yeniOyun(b) {
+  const s = bul(b, BASLA)[0];
+  return { x: s[0] * F.HUCRE + (F.HUCRE - F.OYUNCU_W) / 2, y: (s[1] + 1) * F.HUCRE - F.OYUNCU_H, vy: 0, yerde: false, havaHakki: 1,
+           coinler: new Set(), kare: 0, bitti: null, yon: 1,
+           yc: 1, anahtar: false, aletDegdi: false };   // yc: yerçekimi yönü (1 aşağı, -1 yukarı)
+}
+
+// girdi: {sol, sag, zipla}  (zipla: bu karede tuşa yeni basıldı)
+function adim(b, o, g) {
+  if (o.bitti) return o;
+  o.kare++;
+  const vx = (g.sag ? F.KOSU : 0) - (g.sol ? F.KOSU : 0);
+  if (vx) o.yon = vx > 0 ? 1 : -1;
+  if (g.zipla) {
+    if (o.yerde) { o.vy = F.ZIPLA * o.yc; o.yerde = false; }
+    else if (o.havaHakki > 0) { o.vy = F.CIFT_ZIPLA * o.yc; o.havaHakki--; }
+  }
+  o.vy = Math.max(-F.DUSUS_MAX, Math.min(o.vy + F.YERCEKIMI * o.yc, F.DUSUS_MAX));
+  // yatay
+  if (vx) {
+    let nx = Math.max(0, Math.min(W - F.OYUNCU_W, o.x + vx));
+    if (kutuKatiMi(b, nx, o.y, o)) {
+      if (vx > 0) nx = Math.floor((nx + F.OYUNCU_W - 1) / F.HUCRE) * F.HUCRE - F.OYUNCU_W;
+      else nx = (Math.floor(nx / F.HUCRE) + 1) * F.HUCRE;
+    }
+    o.x = nx;
+  }
+  // dikey
+  let ny = o.y + o.vy; o.yerde = false;
+  if (kutuKatiMi(b, o.x, ny, o)) {
+    if (o.vy > 0) { ny = Math.floor((ny + F.OYUNCU_H - 1) / F.HUCRE) * F.HUCRE - F.OYUNCU_H; if (o.yc > 0) { o.yerde = true; o.havaHakki = 1; } }
+    else { ny = (Math.floor(ny / F.HUCRE) + 1) * F.HUCRE; if (o.yc < 0) { o.yerde = true; o.havaHakki = 1; } }
+    o.vy = 0;
+  }
+  o.y = ny;
+  if (o.y > H || (o.yc < 0 && o.y + F.OYUNCU_H < 0)) { o.bitti = "oldu"; return o; }   // aşağı düştü ya da ters yerçekimiyle yukarı uçtu
+  // nesneler
+  const c0 = Math.floor(o.x / F.HUCRE), c1 = Math.floor((o.x + F.OYUNCU_W - 1) / F.HUCRE);
+  const r0 = Math.floor(o.y / F.HUCRE), r1 = Math.floor((o.y + F.OYUNCU_H - 1) / F.HUCRE);
+  for (let r = r0; r <= r1; r++) for (let c = c0; c <= c1; c++) {
+    if (r < 0 || r >= F.SATIR || c < 0 || c >= F.SUTUN) continue;
+    const t = b[r][c], hx = c * F.HUCRE, hy = r * F.HUCRE;
+    if (t === DIKEN && kesisir(o.x, o.y, F.OYUNCU_W, F.OYUNCU_H, hx + 4, tavanDikeni(b, c, r) ? hy : hy + 10, 16, 14)) { o.bitti = "oldu"; return o; }
+    if (t === COIN && kesisir(o.x, o.y, F.OYUNCU_W, F.OYUNCU_H, hx + 6, hy + 6, 12, 12)) o.coinler.add(c + "," + r);
+    if (t === BAYRAK && kesisir(o.x, o.y, F.OYUNCU_W, F.OYUNCU_H, hx + 4, hy, 16, 24)) { o.bitti = "kazandi"; }
+    if (t === OK_YUKARI && kesisir(o.x, o.y, F.OYUNCU_W, F.OYUNCU_H, hx + 4, hy + 4, 16, 16)) { o.yc = -1; o.aletDegdi = true; }
+    if (t === OK_ASAGI && kesisir(o.x, o.y, F.OYUNCU_W, F.OYUNCU_H, hx + 4, hy + 4, 16, 16)) o.yc = 1;
+    if (t === ANAHTAR && kesisir(o.x, o.y, F.OYUNCU_W, F.OYUNCU_H, hx + 6, hy + 6, 12, 12)) o.anahtar = true;
+  }
+  return o;
+}
+
+// Bölüm kodunun açılması için bayrağa ulaşmak yetmez: turun yeni parçası da kullanılmış olmalı.
+function sartEksik(o) {
+  if (TUR >= 2 && !o.aletDegdi) return "ters yerçekimi okuna hiç değmedin";
+  if (TUR >= 3 && !o.anahtar) return "anahtarı almadın";
+  return "";
+}
+
+// ================= ÇİZİM =================
+const cv = document.getElementById("oyun"), cx = cv.getContext("2d");
+
+function hucreCiz(g, t, x, y, b, c, r) {
+  const S = F.HUCRE;
+  if (t === PLATFORM) {
+    g.fillStyle = "#8a5a3c"; g.fillRect(x, y, S, S);
+    g.fillStyle = "#74492f"; g.fillRect(x + 4, y + 13, 5, 4); g.fillRect(x + 14, y + 8, 5, 4);
+    const ustBos = !b || r === 0 || b[r - 1][c] !== PLATFORM;
+    if (ustBos) { g.fillStyle = "#4fae4a"; g.fillRect(x, y, S, 6); g.fillStyle = "#3d9440"; g.fillRect(x, y + 6, S, 2); }
+  } else if (t === DIKEN) {
+    const tavan = b && tavanDikeni(b, c, r), taban = tavan ? y : y + S, uc = tavan ? y + 16 : y + 8, orta = tavan ? y + 10 : y + 14;
+    g.fillStyle = "#59636b";
+    for (let i = 0; i < 2; i++) { g.beginPath(); g.moveTo(x + 2 + i * 10, taban); g.lineTo(x + 7 + i * 10, uc); g.lineTo(x + 12 + i * 10, taban); g.closePath(); g.fill(); }
+    g.fillStyle = "#c7d0d6";
+    for (let i = 0; i < 2; i++) { g.beginPath(); g.moveTo(x + 5 + i * 10, orta); g.lineTo(x + 7 + i * 10, uc); g.lineTo(x + 9 + i * 10, orta); g.closePath(); g.fill(); }
+  } else if (t === OK_YUKARI || t === OK_ASAGI) {
+    const yukari = t === OK_YUKARI;
+    g.fillStyle = yukari ? "#7a4fc9" : "#1f8f8a"; g.fillRect(x + 3, y + 3, S - 6, S - 6);
+    g.fillStyle = "#fff"; g.beginPath();
+    if (yukari) { g.moveTo(x + 12, y + 5); g.lineTo(x + 19, y + 13); g.lineTo(x + 14, y + 13); g.lineTo(x + 14, y + 19); g.lineTo(x + 10, y + 19); g.lineTo(x + 10, y + 13); g.lineTo(x + 5, y + 13); }
+    else { g.moveTo(x + 12, y + 19); g.lineTo(x + 19, y + 11); g.lineTo(x + 14, y + 11); g.lineTo(x + 14, y + 5); g.lineTo(x + 10, y + 5); g.lineTo(x + 10, y + 11); g.lineTo(x + 5, y + 11); }
+    g.closePath(); g.fill();
+  } else if (t === ANAHTAR) {
+    g.strokeStyle = "#d19a0a"; g.lineWidth = 3; g.beginPath(); g.arc(x + 8, y + 12, 4, 0, 7); g.stroke();
+    g.fillStyle = "#d19a0a"; g.fillRect(x + 12, y + 11, 9, 3); g.fillRect(x + 16, y + 13, 2, 4); g.fillRect(x + 19, y + 13, 2, 3);
+  } else if (t === KAPI) {
+    const acik = mod !== "ciz" && oyun && oyun.anahtar;
+    if (acik) { g.strokeStyle = "#8b6b4a"; g.lineWidth = 2; g.setLineDash([4, 3]); g.strokeRect(x + 2, y + 1, S - 4, S - 2); g.setLineDash([]); }
+    else { g.fillStyle = "#5a3d28"; g.fillRect(x + 1, y, S - 2, S); g.fillStyle = "#3f2a1b"; g.fillRect(x + 4, y + 3, S - 8, S - 6); g.fillStyle = "#f2b61c"; g.fillRect(x + 15, y + 11, 3, 3); }
+  } else if (t === COIN) {
+    g.fillStyle = "#f2b61c"; g.beginPath(); g.arc(x + S / 2, y + S / 2, 7, 0, 7); g.fill();
+    g.fillStyle = "#fbe08a"; g.beginPath(); g.arc(x + S / 2 - 2, y + S / 2 - 2, 3, 0, 7); g.fill();
+  } else if (t === BAYRAK) {
+    g.fillStyle = "#3a4750"; g.fillRect(x + 6, y + 1, 3, S - 1);
+    g.fillStyle = "#e2582b"; g.beginPath(); g.moveTo(x + 9, y + 2); g.lineTo(x + 21, y + 7); g.lineTo(x + 9, y + 12); g.closePath(); g.fill();
+  } else if (t === BASLA) {
+    g.globalAlpha = 0.45; oyuncuCiz(g, x + (S - F.OYUNCU_W) / 2, y + S - F.OYUNCU_H, 1); g.globalAlpha = 1;
+  }
+}
+
+function oyuncuCiz(g, x, y, yon, ters) {
+  g.fillStyle = "#2b6fd4";
+  if (ters) { g.fillRect(x, y, F.OYUNCU_W, F.OYUNCU_H - 2); g.fillRect(x + 2, y + F.OYUNCU_H - 2, F.OYUNCU_W - 4, 2); }
+  else { g.fillRect(x, y + 2, F.OYUNCU_W, F.OYUNCU_H - 2); g.fillRect(x + 2, y, F.OYUNCU_W - 4, 2); }
+  const gy = ters ? y + F.OYUNCU_H - 10 : y + 5;
+  g.fillStyle = "#fff"; g.fillRect(x + (yon > 0 ? 8 : 2), gy, 4, 5);
+  g.fillStyle = "#16222b"; g.fillRect(x + (yon > 0 ? 10 : 2), ters ? gy : gy + 2, 2, 3);
+}
+
+function sahneCiz() {
+  const grad = cx.createLinearGradient(0, 0, 0, H);
+  grad.addColorStop(0, "#9fd7ee"); grad.addColorStop(1, "#dff1e6");
+  cx.fillStyle = grad; cx.fillRect(0, 0, W, H);
+  if (mod === "ciz") {
+    cx.strokeStyle = "rgba(29,43,52,.13)"; cx.lineWidth = 1; cx.beginPath();
+    for (let c = 1; c < F.SUTUN; c++) { cx.moveTo(c * F.HUCRE + .5, 0); cx.lineTo(c * F.HUCRE + .5, H); }
+    for (let r = 1; r < F.SATIR; r++) { cx.moveTo(0, r * F.HUCRE + .5); cx.lineTo(W, r * F.HUCRE + .5); }
+    cx.stroke();
+  }
+  for (let r = 0; r < F.SATIR; r++) for (let c = 0; c < F.SUTUN; c++) {
+    const t = bolum[r][c]; if (t === BOS) continue;
+    if (mod !== "ciz" && t === BASLA) continue;
+    if (mod !== "ciz" && t === COIN && oyun.coinler.has(c + "," + r)) continue;
+    if (mod !== "ciz" && t === ANAHTAR && oyun.anahtar) continue;
+    hucreCiz(cx, t, c * F.HUCRE, r * F.HUCRE, bolum, c, r);
+  }
+  if (mod === "tekrar") {
+    oyuncuCiz(cx, oyun.x, oyun.y, oyun.yon, oyun.yc < 0);
+    if (oyun.bitti || tekrarSira >= tekrar.length) {
+      cx.fillStyle = "rgba(29,43,52,.55)"; cx.fillRect(0, H / 2 - 34, W, 68);
+      cx.fillStyle = "#fff"; cx.textAlign = "center"; cx.font = "600 26px Fredoka, sans-serif";
+      cx.fillText(oyun.bitti === "kazandi" ? "Ajan bayrağa ulaştı!" : oyun.bitti === "oldu" ? "Ajan öldü" : "Ajan bayrağa ulaşamadı", W / 2, H / 2 - 2);
+      cx.font = "600 14px Nunito, sans-serif"; cx.fillText("R: koşuyu baştan izle. Esc: çizime dön.", W / 2, H / 2 + 20);
+    }
+  } else if (mod === "oyna") {
+    oyuncuCiz(cx, oyun.x, oyun.y, oyun.yon, oyun.yc < 0);
+    if (oyun.bitti || !basladi) {
+      cx.fillStyle = "rgba(29,43,52,.55)"; cx.fillRect(0, H / 2 - 34, W, 68);
+      cx.fillStyle = "#fff"; cx.textAlign = "center"; cx.font = "600 26px Fredoka, sans-serif";
+      const ust = !basladi ? "Hazır mısın?" : oyun.bitti === "kazandi" ? "Bitirdin!" : "Öldün";
+      const alt = !basladi ? "Başlamak için bir tuşa bas ya da oyuna tıkla" : oyun.bitti === "kazandi" ? (sartEksik(oyun) ? "Ama " + sartEksik(oyun) + ", bu yüzden kod açılmadı. R: tekrar oyna" : "Bölüm kodun aşağıda açıldı. R: tekrar oyna") : "Yeniden başlıyor...";
+      cx.fillText(ust, W / 2, H / 2 - 2); cx.font = "600 14px Nunito, sans-serif"; cx.fillText(alt, W / 2, H / 2 + 20);
+    }
+  } else if (imlec) {
+    cx.strokeStyle = "#e2582b"; cx.lineWidth = 2; cx.strokeRect(imlec[0] * F.HUCRE + 1, imlec[1] * F.HUCRE + 1, F.HUCRE - 2, F.HUCRE - 2);
+  }
+}
+
+// ================= DURUM =================
+let bolum = ornekBolum();
+let mod = "ciz";
+let arac = PLATFORM;
+let imlec = null;
+let oyun = null, basladi = false, olum = 0, olumBekle = 0;
+let kanitKod = null, kanit = null;       // bitirilen bölümün kodu ve sonucu
+const tuslar = { sol: false, sag: false }; let ziplaIstek = false;
+let tekrar = null, tekrarSira = 0;       // mod === "tekrar" iken oynatılan hamle listesi
+
+function taslakKaydet() { try { localStorage.setItem("parkur-taslak-" + TUR, JSON.stringify({ kod: kodla(bolum), kanitKod, kanit })); } catch (e) {} }
+(function taslakYukle() {
+  try {
+    const t = JSON.parse(localStorage.getItem("parkur-taslak-" + TUR) || "null");
+    if (t && t.kod) { bolum = kodCoz(t.kod); kanitKod = t.kanitKod || null; kanit = t.kanit || null; }
+  } catch (e) {}
+})();
+
+// ================= PALET =================
+const ARACLAR = [[PLATFORM, "Platform"], [DIKEN, "Diken"], [COIN, "Coin"], [BASLA, "Başlangıç"], [BAYRAK, "Bayrak"]]
+  .concat(TUR >= 2 ? [[OK_YUKARI, "Ters yerçekimi"], [OK_ASAGI, "Normal yerçekimi"]] : [])
+  .concat(TUR >= 3 ? [[ANAHTAR, "Anahtar"], [KAPI, "Kapı"]] : [])
+  .concat([[BOS, "Silgi"]]);
+const palet = document.getElementById("palet");
+ARACLAR.forEach(([t, ad], i) => {
+  const b = document.createElement("button"); b.type = "button"; b.className = "arac"; b.dataset.arac = t; b.id = "arac-" + i;
+  const k = document.createElement("canvas"); k.width = 24; k.height = 24; const g = k.getContext("2d");
+  g.fillStyle = "#bfe3f0"; g.fillRect(0, 0, 24, 24);
+  if (t === BOS) { g.strokeStyle = "#c23a3a"; g.lineWidth = 3; g.beginPath(); g.moveTo(6, 6); g.lineTo(18, 18); g.moveTo(18, 6); g.lineTo(6, 18); g.stroke(); }
+  else hucreCiz(g, t, 0, 0, null, 0, 0);
+  if (t === BASLA) { g.clearRect(0, 0, 24, 24); g.fillStyle = "#bfe3f0"; g.fillRect(0, 0, 24, 24); oyuncuCiz(g, 5, 4, 1); }
+  const s = document.createElement("span"); s.textContent = ad;
+  const kb = document.createElement("kbd"); kb.textContent = i < 9 ? String(i + 1) : "";
+  if (i < 9) b.append(k, s, kb); else b.append(k, s); b.addEventListener("click", () => aracSec(t)); palet.append(b);
+});
+const bosluk = document.createElement("span"); bosluk.className = "bosluk"; palet.append(bosluk);
+const ornekBtn = document.createElement("button"); ornekBtn.type = "button"; ornekBtn.id = "ornekBtn"; ornekBtn.textContent = "Örnek bölüm";
+const temizleBtn = document.createElement("button"); temizleBtn.type = "button"; temizleBtn.id = "temizleBtn"; temizleBtn.textContent = "Hepsini sil";
+palet.append(ornekBtn, temizleBtn);
+
+function aracSec(t) { arac = t; palet.querySelectorAll(".arac").forEach(b => b.setAttribute("aria-pressed", b.dataset.arac === t ? "true" : "false")); }
+aracSec(PLATFORM);
+
+let temizleOnay = 0;
+temizleBtn.addEventListener("click", () => {
+  if (Date.now() - temizleOnay < 3000) { bolum = bosBolum(); temizleBtn.textContent = "Hepsini sil"; temizleOnay = 0; degisti(); }
+  else { temizleOnay = Date.now(); temizleBtn.textContent = "Emin misin? Tekrar bas"; setTimeout(() => { temizleBtn.textContent = "Hepsini sil"; }, 3000); }
+});
+ornekBtn.addEventListener("click", () => { bolum = ornekBolum(); degisti(); });
+
+// ================= ÇİZME =================
+function hucreAl(e) {
+  const k = cv.getBoundingClientRect();
+  const c = Math.floor((e.clientX - k.left) / k.width * F.SUTUN), r = Math.floor((e.clientY - k.top) / k.height * F.SATIR);
+  return (c < 0 || r < 0 || c >= F.SUTUN || r >= F.SATIR) ? null : [c, r];
+}
+function boya(h, t) {
+  if (!h || bolum[h[1]][h[0]] === t) return;
+  if (t === BASLA || t === BAYRAK) bul(bolum, t).forEach(([c, r]) => { bolum[r][c] = BOS; });
+  bolum[h[1]][h[0]] = t; degisti();
+}
+let boyuyor = null;
+cv.addEventListener("pointerdown", e => {
+  cv.focus();
+  if (mod === "oyna" && !basladi) basladi = true;      // oyuna tıklamak da başlatır
+  if (mod !== "ciz") return;
+  e.preventDefault(); boyuyor = (e.button === 2) ? BOS : arac; cv.setPointerCapture(e.pointerId); boya(hucreAl(e), boyuyor);
+});
+cv.addEventListener("pointermove", e => {
+  if (mod !== "ciz") return;
+  imlec = hucreAl(e);
+  if (boyuyor !== null && boyuyor !== BASLA && boyuyor !== BAYRAK) boya(imlec, boyuyor);
+  sahneCiz();
+});
+cv.addEventListener("pointerup", () => { boyuyor = null; });
+cv.addEventListener("pointerleave", () => { imlec = null; if (mod === "ciz") sahneCiz(); });
+cv.addEventListener("contextmenu", e => e.preventDefault());
+
+function degisti() { taslakKaydet(); arayuz(); sahneCiz(); }
+
+// ================= OYNAMA =================
+const modBtn = document.getElementById("modBtn");
+function eksikler() {
+  const e = [];
+  if (bul(bolum, BASLA).length !== 1) e.push("başlangıç");
+  if (bul(bolum, BAYRAK).length !== 1) e.push("bayrak");
+  if (TUR >= 2 && !bul(bolum, OK_YUKARI).length) e.push("ters yerçekimi oku");
+  if (TUR >= 3 && !bul(bolum, ANAHTAR).length) e.push("anahtar");
+  if (TUR >= 3 && !bul(bolum, KAPI).length) e.push("kapı");
+  return e;
+}
+function oynaBasla() {
+  if (eksikler().length) { arayuz(); return; }
+  mod = "oyna"; oyun = yeniOyun(bolum); basladi = false; olum = 0; olumBekle = 0;
+  tuslar.sol = tuslar.sag = false; ziplaIstek = false;
+  if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
+  cv.classList.add("oynuyor"); cv.focus(); arayuz(); sahneCiz();
+}
+function cizimeDon() { mod = "ciz"; cv.classList.remove("oynuyor"); arayuz(); sahneCiz(); }
+modBtn.addEventListener("click", () => { mod === "ciz" ? oynaBasla() : cizimeDon(); });
+
+function yenidenBasla() { oyun = yeniOyun(bolum); basladi = true; ziplaIstek = false; }
+
+document.addEventListener("keydown", e => {
+  const hedef = e.target.tagName;
+  if (hedef === "INPUT" || (hedef === "TEXTAREA" && !e.target.readOnly)) return;      // yazı yazılan kutudayken tuşlar oyuna gitmez
+  if (mod === "ciz") {
+    if (e.key >= "1" && e.key <= "9" && +e.key <= ARACLAR.length) aracSec(ARACLAR[+e.key - 1][0]);
+    return;
+  }
+  const k = e.key;
+  if (["ArrowLeft", "ArrowRight", "ArrowUp", " ", "a", "d", "w", "A", "D", "W"].includes(k)) e.preventDefault();
+  if (k === "Escape") { cizimeDon(); return; }
+  if (mod === "tekrar") { if (k === "r" || k === "R") { oyun = yeniOyun(bolum); tekrarSira = 0; } return; }
+  if (k === "r" || k === "R") { yenidenBasla(); return; }
+  if (!basladi) basladi = true;
+  if (k === "ArrowLeft" || k === "a" || k === "A") tuslar.sol = true;
+  if (k === "ArrowRight" || k === "d" || k === "D") tuslar.sag = true;
+  if ((k === "ArrowUp" || k === " " || k === "w" || k === "W") && !e.repeat) ziplaIstek = true;
+});
+document.addEventListener("keyup", e => {
+  const k = e.key;
+  if (k === "ArrowLeft" || k === "a" || k === "A") tuslar.sol = false;
+  if (k === "ArrowRight" || k === "d" || k === "D") tuslar.sag = false;
+});
+window.addEventListener("blur", () => { tuslar.sol = tuslar.sag = false; });
+
+function oyunKaresi() {
+  if (mod === "tekrar") {
+    if (oyun.bitti || tekrarSira >= tekrar.length) return;
+    const h = HAMLELER[tekrar[tekrarSira++]];
+    adim(bolum, oyun, { sol: h[0] < 0, sag: h[0] > 0, zipla: h[1] });
+    if (oyun.bitti || tekrarSira >= tekrar.length) tekrarSonucYaz();
+    return;
+  }
+  if (!basladi) return;
+  if (oyun.bitti === "oldu") { if (--olumBekle <= 0) yenidenBasla(); return; }
+  if (oyun.bitti === "kazandi") return;
+  adim(bolum, oyun, { sol: tuslar.sol, sag: tuslar.sag, zipla: ziplaIstek }); ziplaIstek = false;
+  if (oyun.bitti === "oldu") { olum++; olumBekle = 18; }
+  if (oyun.bitti === "kazandi" && !sartEksik(oyun)) {
+    kanitKod = kodla(bolum);
+    kanit = { sure: (oyun.kare / F.FPS).toFixed(1), coin: oyun.coinler.size, toplamCoin: bul(bolum, COIN).length, olum };
+    taslakKaydet();
+  }
+}
+
+let birikim = 0, onceki = 0;
+function dongu(t) {
+  if (mod !== "ciz") {
+    birikim += Math.min(100, t - onceki);
+    const ADIM = 1000 / F.FPS; let dondu = false;
+    while (birikim >= ADIM) { oyunKaresi(); birikim -= ADIM; dondu = true; }
+    if (dondu) { sahneCiz(); arayuz(); }
+  }
+  onceki = t; requestAnimationFrame(dongu);
+}
+
+// ================= ARAYÜZ METİNLERİ =================
+const durumEl = document.getElementById("durum");
+const kodEl = document.getElementById("kod"), kodAciklama = document.getElementById("kodAciklama"), kodSatir = document.getElementById("kodSatir");
+const sonucEl = document.getElementById("sonuc"), kodKutu = document.getElementById("kodKutu");
+let sonArayuz = "";
+function rozet(metin, sinif) { return '<span class="rozet ' + (sinif || "") + '">' + metin + "</span>"; }
+function arayuz() {
+  let h;
+  if (mod === "ciz") {
+    const e = eksikler(), coin = bul(bolum, COIN).length;
+    h = rozet("Başlangıç " + (e.includes("başlangıç") ? "yok" : "var"), e.includes("başlangıç") ? "eksik" : "tamam")
+      + rozet("Bayrak " + (e.includes("bayrak") ? "yok" : "var"), e.includes("bayrak") ? "eksik" : "tamam")
+      + rozet(coin + " coin")
+      + '<span class="ipucu">' + (e.length ? "Oynamak için bir " + e.join(" ve bir ") + " koy." : "Tıkla ya da sürükle: çiz. Sağ tık: sil. 1-" + Math.min(9, ARACLAR.length) + ": araç değiştir.") + "</span>";
+  } else if (mod === "tekrar") {
+    h = rozet("Ajanın koşusu") + rozet("Coin " + oyun.coinler.size + " / " + bul(bolum, COIN).length) + rozet("Süre " + (oyun.kare / F.FPS).toFixed(1) + " sn")
+      + '<span class="ipucu">R: koşuyu baştan izle. Esc: çizime dön.</span>';
+  } else {
+    h = rozet("Coin " + oyun.coinler.size + " / " + bul(bolum, COIN).length) + rozet("Ölüm " + olum) + rozet("Süre " + (oyun.kare / F.FPS).toFixed(1) + " sn")
+      + '<span class="ipucu">← → ya da A D: koş. Boşluk, ↑ ya da W: zıpla, havada bir kez daha. R: baştan. Esc: çizime dön.</span>';
+  }
+  const acik = kanitKod !== null && kanitKod === kodla(bolum);
+  const anahtar = h + "|" + acik + "|" + mod;
+  if (anahtar === sonArayuz) return; sonArayuz = anahtar;
+  durumEl.innerHTML = h;
+  modBtn.textContent = mod === "ciz" ? "▶ Oyna" : "✎ Çizime dön";
+  kodEl.hidden = !acik; kodSatir.hidden = !acik; kodKutu.classList.toggle("kilit", !acik);
+  if (acik) {
+    kodEl.value = kanitKod;
+    kodAciklama.textContent = "Bu bölümü bitirdin. Kodu kopyalayıp eğitim defterine yapıştır ya da arkadaşına gönder.";
+    sonucEl.textContent = kanit ? kanit.sure + " sn, " + kanit.coin + "/" + kanit.toplamCoin + " coin, " + kanit.olum + " ölüm" : "";
+  } else {
+    kodAciklama.textContent = kanitKod !== null ? "Bölümü değiştirdin. Kodun yeniden açılması için yeni halini de bitirmen gerek."
+      : "Kod kilitli. Bölümü kendin oynayıp bayrağa ulaşınca burada açılır." + (TUR >= 3 ? " Bu turda anahtarı alıp ters yerçekimi okuna da değmiş olman gerek." : TUR >= 2 ? " Bu turda ters yerçekimi okuna da değmiş olman gerek." : "");
+  }
+}
+
+document.getElementById("kopyala").addEventListener("click", async () => {
+  const b = document.getElementById("kopyala");
+  try { await navigator.clipboard.writeText(kodEl.value); b.textContent = "Kopyalandı"; }
+  catch (e) { kodEl.focus(); kodEl.select(); b.textContent = "Seçildi, Ctrl+C ile kopyala"; }
+  setTimeout(() => { b.textContent = "Kodu kopyala"; }, 2500);
+});
+
+const yukleMesaj = document.getElementById("yukleMesaj");
+document.getElementById("yukleBtn").addEventListener("click", () => {
+  try {
+    bolum = kodCoz(document.getElementById("yukleGirdi").value);
+    if (mod === "oyna") cizimeDon();
+    yukleMesaj.className = "sonuc"; yukleMesaj.textContent = "Bölüm yüklendi."; degisti();
+  } catch (e) { yukleMesaj.className = "hata"; yukleMesaj.textContent = e.message; }
+});
+
+const tekrarMesaj = document.getElementById("tekrarMesaj");
+let tekrarOgrenme = null;     // ajan bölümü kaçıncı oyunda öğrendi (tekrar kodunun içinden)
+function tekrarSonucYaz() {
+  const sn = (oyun.kare / F.FPS).toFixed(1);
+  const puan = tekrarOgrenme ? " Puan: " + tekrarOgrenme.toLocaleString("tr-TR") + " (bölümü kaçıncı oyunda öğrendi)." : " Puan yok: ajan bu bölümü öğrenmiş sayılmadı.";
+  if (oyun.bitti === "kazandi") { tekrarMesaj.className = "sonuc"; tekrarMesaj.textContent = "Ajan bayrağa ulaştı: " + sn + " sn, " + oyun.coinler.size + " coin." + puan; }
+  else { tekrarMesaj.className = "hata"; tekrarMesaj.textContent = (oyun.bitti === "oldu" ? "Ajan " + sn + ". saniyede öldü, bayrağa ulaşamadı." : "Ajan bayrağa ulaşamadı.") + puan; }
+}
+document.getElementById("tekrarBtn").addEventListener("click", () => {
+  try {
+    if (eksikler().length) throw new Error("Önce bölümde bir başlangıç ve bir bayrak olmalı.");
+    const t = tekrarCoz(document.getElementById("tekrarGirdi").value);
+    if (t.ozet !== bolumOzeti(kodla(bolum))) throw new Error("Bu tekrar kodu başka bir bölüme ait. Önce o bölümün kodunu yükle.");
+    tekrar = t.hamleler; tekrarOgrenme = t.ogrenme; tekrarSira = 0; mod = "tekrar"; oyun = yeniOyun(bolum);
+    tekrarMesaj.className = ""; tekrarMesaj.textContent = "Koşu oynuyor...";
+    cv.classList.add("oynuyor"); cv.scrollIntoView({ block: "center" }); cv.focus(); arayuz(); sahneCiz();
+  } catch (e) { tekrarMesaj.className = "hata"; tekrarMesaj.textContent = e.message; }
+});
+
+// test ve ajan tarafı için dışa açılanlar
+window.PB = { F, TUR, kodla, kodCoz, yeniOyun, adim, ornekBolum, bolumOzeti, tekrarCoz, sartEksik, bolumAl: () => bolum, durumAl: () => ({ mod, oyun, olum, kanitKod }) };
+
+// tura özel başlık ve açıklamalar
+document.querySelector("h1").textContent = "Parkur Atölyesi · " + TUR + ". tur";
+document.title = "Parkur Atölyesi · " + TUR + ". tur";
+document.querySelector(".ust p").textContent = TUR === 1 ? "Bölümünü çiz, kendin oyna. Bayrağa ulaşınca bölüm kodun açılır."
+  : TUR === 2 ? "Yeni parça: yerçekimi okları. Mor ok yerçekimini ters çevirir, yeşil ok geri düzeltir. Bölümünde en az bir mor ok olmalı ve oynarken ona değmelisin."
+  : "Yeni parça: anahtar ve kapı. Kapı, anahtar alınana kadar duvar gibidir. Bölümünde anahtar, kapı ve mor ok olmalı; oynarken anahtarı almalı ve oka değmelisin.";
+document.getElementById("yukleGirdi").placeholder = "PB" + TUR + "-...";
+
+arayuz(); sahneCiz(); requestAnimationFrame(dongu);
+if (document.fonts && document.fonts.ready) document.fonts.ready.then(sahneCiz);
+})();
+</script>
+</body>
+</html>
